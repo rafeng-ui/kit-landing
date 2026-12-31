@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stripe Billing Toolkit for .NET</title>
+<meta name="description" content="A working billing core for ASP.NET Core on top of Stripe subscriptions: webhooks that survive duplicate, retried and concurrent delivery, plan changes with proration, usage reporting, read models and a customer portal session. Source code, commercial license, 1,314 tests.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="wrap">
+  <p class="eyebrow">Stripe Billing Toolkit for .NET</p>
+  <h1>The billing core of a .NET SaaS, already written and already tested</h1>
+  <p class="lede">ASP.NET Core on .NET 10, on top of Stripe subscriptions: webhooks that survive duplicate,
+  retried and concurrent delivery, plan changes with proration, usage reporting, invoice and balance read
+  models, and a customer portal session. Source code, commercial license, 1,314 tests.</p>
+  <p class="scope"><strong>No screens of its own, no login.</strong> Checkout and the customer portal are
+  Stripe-hosted pages. You bring your app, your users and your screens. This is the part underneath them.</p>
+  <p class="cta">
+    <a class="button" href="https://ajudith.gumroad.com/l/stripe-billing-toolkit">One developer, US$ 179</a>
+    <a class="button ghost" href="https://ajudith.gumroad.com/l/stripe-billing-toolkit">Team of five, US$ 399</a>
+  </p>
+  <p class="fineprint">One-time payment through Gumroad, our merchant of record, who handles the payment, the sales tax where it applies and the receipt. The archive is available right after the payment is approved, with the SHA-256 published so you can check what you got. The charge appears as Gumroad on your card or bank statement.</p>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Billing is not hard to start. It is hard to keep correct.</h2>
+    <p>The first version takes a weekend. What takes months is everything after it:</p>
+    <ul>
+      <li>Stripe delivers the same event twice, or two events for the same subscription at the same moment,
+      and your handler writes the older state last.</li>
+      <li>A customer upgrades mid-cycle and someone has to explain the proration on the invoice.</li>
+      <li>A card fails at 3am, the grace period has to end on its own, and the reminders have to stop when
+      the customer pays.</li>
+      <li>Six months in, nobody remembers which of the four handlers is allowed to change the status.</li>
+    </ul>
+    <p>This toolkit is that part, written once, with a test for each of those situations.</p>
+  </section>
+
+  <section>
+    <h2>What you get</h2>
+    <ul>
+      <li><strong>Webhooks that survive reality.</strong> Signature verified before the payload is read,
+      deduplicated by event id, safe to retry, and tested for two deliveries of the same subscription arriving
+      at once, for a retry after a concurrent change, and for an event that arrives out of order. Each handler
+      re-reads the subscription from Stripe before it writes, so an out-of-order event reconciles instead of
+      corrupting state. Scenarios outside those tests, such as several API instances writing at the same moment,
+      are not claimed.</li>
+      <li><strong>Lifecycle.</strong> Cancel at period end, cancel now, pause and resume collection, plan
+      change with a proration preview before you commit, past-due grace period with a configurable expiry
+      action, and a recovery reminder ladder that stops when payment lands.</li>
+      <li><strong>Catalog.</strong> Plans, versions and prices per currency in configuration: flat, per
+      seat, tiered, volume and hybrid, with trial, setup fee and allowed coupons.</li>
+      <li><strong>Usage.</strong> Metered reporting to Stripe with an idempotency key on every report.</li>
+      <li><strong>Read models.</strong> Invoices, credit notes and balance read live from Stripe, with no
+      local copy to drift.</li>
+      <li><strong>Outbound webhooks.</strong> Delivered at least once, signed, with exponential backoff and the event id on every request, so your consumer can be idempotent.</li>
+      <li><strong>Operations.</strong> Health and readiness endpoints, OpenTelemetry traces and metrics, MRR, ARR,
+      churn and LTV calculated from live Stripe data, and services to export and erase one subject's data.
+      The metrics and the privacy services are libraries in the host, not HTTP routes.</li>
+      <li><strong>A test suite that proves it.</strong> 1,314 tests in the reference run of version 1.0.12:
+      1,301 run offline, 13 check Stripe API compatibility through a local stripe-mock instance in Docker.
+      <code>dotnet test</code> reproduces it.</li>
+      <li><strong>A README that starts where you are.</strong> From <code>dotnet build</code> to a host
+      talking to your Stripe test account, with the configuration table, the five webhook events to
+      subscribe to, <code>stripe listen</code> locally, and a troubleshooting table with the real error
+      messages.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What is in the archive</h2>
+    <table>
+      <tr><th>Path</th><th>What it is</th></tr>
+      <tr><td><code>src/StripeBilling.Domain</code></td><td>Business rules, typed ids, Money, seedwork. No framework.</td></tr>
+      <tr><td><code>src/StripeBilling.Application</code></td><td>Use cases and ports. No EF Core, no Stripe.net, no ASP.NET.</td></tr>
+      <tr><td><code>src/StripeBilling.Infrastructure</code></td><td>EF Core and SQLite persistence, migrations, Stripe.net adapters.</td></tr>
+      <tr><td><code>src/StripeBilling.Api</code></td><td>The ASP.NET Core host, vertical slices under <code>Features/</code>.</td></tr>
+      <tr><td><code>tests/</code></td><td>The test suite, including the webhook idempotency and lifecycle suites.</td></tr>
+      <tr><td><code>tools/SubscriptionCsvPreview</code></td><td>Console tool that turns a subscription export into a CSV preview.</td></tr>
+      <tr><td><code>examples/billing-demo</code></td><td>Offline static screen demo, fictional data, English and Portuguese.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Who it is for, and who it is not</h2>
+    <p><strong>For:</strong> a .NET team that already has a product and needs subscriptions done properly,
+    without spending two months rediscovering the edge cases. You know ASP.NET Core, you know what a
+    webhook is, and you want the billing core to be the least interesting part of your system.</p>
+    <ul>
+      <li><strong>Not a SaaS starter.</strong> No login, no UI, no multi-tenancy. One deployment serves one
+      billing account.</li>
+      <li><strong>SQLite only.</strong> Another database is a port, not a configuration switch, and it is
+      not included.</li>
+      <li><strong>No Pix or boleto.</strong> A Brazilian payment-method layer exists in the code but is not
+      proven end to end and is not supported.</li>
+      <li><strong>Not tax, legal or accounting advice.</strong> Stripe Tax is not configured for you.</li>
+      <li><strong>Not a hosted service.</strong> You get the source, not an account on someone else's server.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Requirements, exactly</h2>
+    <ul>
+      <li><strong>.NET SDK 10.0.405, or a compatible later 10.0.x SDK.</strong> Reference environment: 10.0.405 on
+      Linux. The target framework is <code>net10.0</code>; running the host needs the .NET 10 runtime.</li>
+      <li><strong>Not .NET 8 or .NET 9.</strong> Every project targets <code>net10.0</code> and none multi-targets.</li>
+      <li><strong>The archive pins no SDK version.</strong> Its <code>global.json</code> sets only the test runner
+      (<code>Microsoft.Testing.Platform</code>), with no <code>sdk.version</code> and no <code>rollForward</code>,
+      so your machine decides which installed SDK builds it. A 9.x or 11.x SDK only works if your own
+      configuration allows it, and that is not a scenario I have tested.</li>
+      <li><strong>Network access on the first build</strong>, for NuGet restore. After that, <code>dotnet test</code>
+      runs offline.</li>
+      <li><strong>SQLite is the only database</strong> included.</li>
+      <li><strong>Docker is optional</strong>, only for the 13 stripe-mock tests.</li>
+      <li><strong>Stripe CLI is optional</strong>, needed only to forward webhooks to your machine
+      (<code>stripe listen</code>). Install from <a href="https://docs.stripe.com/stripe-cli">docs.stripe.com/stripe-cli</a>
+      and check with <code>stripe --version</code>.</li>
+      <li><strong>No Stripe account</strong> is needed to build or to run the test suite; a test-mode account is
+      needed for the host to start.</li>
+      <li><strong>No commercial dependency.</strong> No MediatR, no AutoMapper, no licence to buy.</li>
+      <li><strong>Tested on Linux.</strong> The code is plain .NET; I have not run the suite on macOS or Windows,
+      so I do not claim it.</li>
+    </ul>
+
+    <h2>Two ways to adopt it</h2>
+    <ol>
+      <li><strong>Reference the layers.</strong> Keep your own host and add Domain, Application and
+      Infrastructure as project references. The slices under <code>Features/</code> show how to call the
+      use cases.</li>
+      <li><strong>Fork the host.</strong> Copy <code>src/StripeBilling.Api</code> into your solution. Faster
+      to start, and you own the merge when a new version arrives.</li>
+    </ol>
+    <p>Either way, two seams are yours: <strong>identity</strong> (the host denies by default and answers
+    401 until you add your authentication middleware, deliberately, because it does not guess your login)
+    and the <strong>user to Stripe customer mapping</strong>.</p>
+  </section>
+
+  <section>
+    <h2>What is verified, and how</h2>
+    <p>Every capability above has something behind it that a buyer can check after unzipping. This is where each one lives.</p>
+    <table>
+      <tr><th>Capability</th><th>Where the evidence is</th></tr>
+      <tr><td>Webhook signature, deduplication, retry, out-of-order and concurrent delivery</td><td><code>tests/StripeBilling.Tests/Webhooks</code>: one test per scenario, including two deliveries at once and a retry after a concurrent change</td></tr>
+      <tr><td>Cancel at period end, cancel now, pause and resume</td><td><code>DELETE /billing/subscriptions/{id}</code> and the two <code>DELETE</code> routes next to <code>cancel-at-period-end</code> and <code>pause-collection</code>, listed in the README</td></tr>
+      <tr><td>Plan change with proration preview</td><td><code>POST /billing/subscriptions/{id}/plan-change/preview</code> and <code>/plan-change</code>, with the proration tests under <code>tests/.../Lifecycle</code></td></tr>
+      <tr><td>Flat, per seat, tiered, volume and hybrid prices</td><td><code>src/StripeBilling.Domain/Catalog/PriceModel.cs</code>, plus the catalog tests</td></tr>
+      <tr><td>Trial and setup fee</td><td>The catalog and checkout options (<code>Checkout:Trial</code>, setup fee in the catalog), covered by the checkout tests</td></tr>
+      <tr><td>Metered usage with idempotency key</td><td><code>POST /billing/usage</code>, behind <code>Usage:Enabled</code></td></tr>
+      <tr><td>Outbound webhooks</td><td><code>src/StripeBilling.Api/Features/Events</code>: signed payload, event id on every request, exponential backoff, retention. Delivered at least once</td></tr>
+      <tr><td>OpenTelemetry traces and metrics</td><td><code>src/StripeBilling.Api/Features/Observability</code>, wired in the host</td></tr>
+      <tr><td>MRR, ARR, churn, LTV</td><td><code>Features/Metrics/MetricsCalculator.cs</code>, calculated from live Stripe data. Not an HTTP route</td></tr>
+      <tr><td>Export and erase a subject's data</td><td><code>Features/Privacy/SubjectExporter.cs</code> and <code>SubjectEraser.cs</code>. Services, not routes</td></tr>
+    </table>
+  </section>
+
+  <section id="pricing">
+    <h2>Pricing</h2>
+    <table>
+      <tr><th></th><th>One developer</th><th>Team, up to 5 developers</th></tr>
+      <tr><td>Price</td><td>US$ 179</td><td>US$ 399</td></tr>
+      <tr><td>Source code and tests</td><td>yes</td><td>yes</td></tr>
+      <tr><td>Commercial license, per seat</td><td>1</td><td>5</td></tr>
+      <tr><td>Updates for 12 months</td><td>yes</td><td>yes</td></tr>
+      <tr><td>Written support, 3 business days</td><td>yes</td><td>yes</td></tr>
+    </table>
+    <p class="cta">
+      <a class="button" href="https://ajudith.gumroad.com/l/stripe-billing-toolkit">One developer, US$ 179</a>
+      <a class="button ghost" href="https://ajudith.gumroad.com/l/stripe-billing-toolkit">Team of five, US$ 399</a>
+    </p>
+    <p class="fineprint">One-time payment through Gumroad, no subscription. Gumroad handles the payment, collects the sales tax or VAT where it applies and issues the receipt and the invoice. The archive is available as soon as the payment is approved, together with its SHA-256, so you can check what you got. The charge appears as Gumroad on your card or bank statement.</p>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <dl>
+      <dt>Do I need a Stripe account to try it?</dt>
+      <dd>No. <code>dotnet build</code> and the full offline test suite run without one. You need a Stripe
+      test account for the host to start and for anything that talks to Stripe.</dd>
+      <dt>Which .NET versions?</dt>
+      <dd>.NET 10, SDK 10.0.4xx. Not 8 or 9: the code targets .NET 10 and does not multi-target.</dd>
+      <dt>Which database?</dt>
+      <dd>SQLite, configured with a connection string, schema created by
+      <code>dotnet run -- provision-schema</code>. Another database means porting the Infrastructure layer.</dd>
+      <dt>Does it include a UI?</dt>
+      <dd>No. That is the point: no screens of its own, no login. Checkout and the portal are Stripe-hosted.</dd>
+      <dt>Can I use it in a product I sell?</dt>
+      <dd>Yes. The commercial license covers use in your products and in client work; it does not allow
+      redistributing or reselling the source itself. One seat per developer, five for the team license.</dd>
+      <dt>What does support cover?</dt>
+      <dd>Questions about the software as delivered, answered within 3 business days, for 12 months. It is
+      not a consulting retainer and it does not cover your application code.</dd>
+      <dt>Refunds.</dt>
+      <dd>Fees are not refundable merely because you change your mind after the applicable statutory withdrawal
+      period has expired. As an additional contractual procedure, you may report a defect within 7 days of
+      purchase if the toolkit does not build on a system that meets the documented requirements, or does not do
+      what this page and the README say it does: send the order id, the command, the error and the steps that
+      reproduce it. The seller may attempt a correction within 10 business days; if it cannot be corrected, or
+      the correction does not work for you, the full amount goes back to the original payment method. This
+      procedure does not limit any longer statutory period or remedy. A refund ends the license. The full text
+      is section 9 of the LICENSE and section 7 of the <a href="terms.html">Terms of Sale</a>.</dd>
+    </dl>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p><a href="terms.html">Terms of Sale</a> · <a href="privacy.html">Privacy</a> · <a href="refund.html">Refund policy</a> · <a href="mailto:ajudith.app@gmail.com">Contact: ajudith.app@gmail.com</a></p>
+  <p class="fineprint">Stripe and the Stripe logo are trademarks of Stripe, Inc. This product is not
+  affiliated with or endorsed by Stripe.</p>
+</footer>
+</body>
+</html>
